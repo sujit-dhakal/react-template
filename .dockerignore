@@ -1,0 +1,32 @@
+# Dependencies and build output are produced inside the image.
+node_modules
+.next
+out
+build
+
+# Environment files: configuration is provided at runtime, never baked in.
+.env*
+!.env.example
+
+# VCS, editor and OS files
+.git
+.gitignore
+.vscode
+.idea
+.DS_Store
+
+# Tests and reports (not needed to build the app)
+e2e
+playwright-report
+test-results
+blob-report
+coverage
+
+# Docker and CI files
+Dockerfile
+.dockerignore
+docker-compose*.yml
+.github
+
+# Logs
+*.log

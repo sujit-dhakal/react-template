@@ -1,0 +1,66 @@
+# syntax=docker/dockerfile:1
+
+# Multi-stage build for the Next.js frontend.
+#   dev     - development server with hot reload (used by docker-compose "dev" profile)
+#   runner  - minimal production image (default target)
+#
+# Runtime configuration (API_URL) is provided when the container starts, so one
+# image can be deployed to any environment.
+
+ARG NODE_VERSION=24
+
+# ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS base
+ENV NEXT_TELEMETRY_DISABLED=1
+# pnpm version comes from the "packageManager" field in package.json.
+RUN corepack enable
+WORKDIR /app
+
+# ---------------------------------------------------------------------------
+FROM base AS deps
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+    pnpm install --frozen-lockfile --store-dir /pnpm/store
+
+# ---------------------------------------------------------------------------
+FROM base AS builder
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+# public/ is optional in Next.js; create it so the runner COPY always succeeds.
+RUN mkdir -p public && pnpm build
+
+# ---------------------------------------------------------------------------
+FROM base AS dev
+ENV NODE_ENV=development
+RUN chown node:node /app
+USER node
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Pre-create .next so the compose volume mounted there is owned by "node".
+RUN pnpm install --frozen-lockfile && mkdir -p .next
+EXPOSE 3000
+CMD ["pnpm", "dev", "--hostname", "0.0.0.0"]
+
+# ---------------------------------------------------------------------------
+FROM node:${NODE_VERSION}-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+RUN addgroup -S -g 1001 nodejs && adduser -S -u 1001 -G nodejs nextjs
+
+# Application files stay root-owned (read-only for the app user); only the
+# Next.js cache directory is writable.
+COPY --from=builder /app/public ./public
+COPY --from=builder /app/.next/standalone ./
+COPY --from=builder /app/.next/static ./.next/static
+RUN mkdir -p .next/cache && chown nextjs:nodejs .next/cache
+
+USER nextjs
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD wget -q -O /dev/null "http://127.0.0.1:${PORT}/api/health" || exit 1
+
+CMD ["node", "server.js"]
