@@ -46,6 +46,32 @@ describe("proxyToBackend", () => {
     expect(upstream?.headers.has("proxy-authorization")).toBe(false);
   });
 
+  it("keeps existing x-forwarded-* headers set by Next.js or a load balancer", async () => {
+    let upstream: Request | undefined;
+    server.use(
+      http.get(`${BACKEND}/users`, ({ request }) => {
+        upstream = request;
+        return HttpResponse.json([]);
+      }),
+    );
+
+    // In standalone mode request.url carries the bind address, not the public host.
+    await proxyToBackend(
+      new Request("http://0.0.0.0:3000/api/v1/users", {
+        headers: {
+          "x-forwarded-host": "app.example.com",
+          "x-forwarded-proto": "https",
+          "x-forwarded-for": "203.0.113.7",
+        },
+      }),
+      ["users"],
+    );
+
+    expect(upstream?.headers.get("x-forwarded-host")).toBe("app.example.com");
+    expect(upstream?.headers.get("x-forwarded-proto")).toBe("https");
+    expect(upstream?.headers.get("x-forwarded-for")).toBe("203.0.113.7");
+  });
+
   it("streams request bodies to the backend", async () => {
     let receivedBody: unknown;
     server.use(

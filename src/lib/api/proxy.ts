@@ -81,8 +81,19 @@ export async function proxyToBackend(
   for (const header of STRIPPED_REQUEST_HEADERS) {
     headers.delete(header);
   }
-  headers.set("x-forwarded-host", incomingUrl.host);
-  headers.set("x-forwarded-proto", incomingUrl.protocol.replace(/:$/, ""));
+  // Next.js already sets x-forwarded-* on incoming requests, keeping values
+  // from any load balancer in front of it. Only fill in what is missing; the
+  // request URL is a last resort because in standalone mode it reflects the
+  // bind address (e.g. 0.0.0.0:3000), not the public host.
+  if (!headers.has("x-forwarded-host")) {
+    headers.set(
+      "x-forwarded-host",
+      request.headers.get("host") ?? incomingUrl.host,
+    );
+  }
+  if (!headers.has("x-forwarded-proto")) {
+    headers.set("x-forwarded-proto", incomingUrl.protocol.replace(/:$/, ""));
+  }
 
   const hasBody = !METHODS_WITHOUT_BODY.has(request.method);
 
