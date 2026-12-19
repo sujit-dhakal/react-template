@@ -93,6 +93,10 @@ export async function proxyToBackend(
     duplex: hasBody ? "half" : undefined,
     redirect: "manual",
     cache: "no-store",
+    // Credentials are forwarded explicitly via the copied Cookie/Authorization
+    // headers. "omit" also stops Node's fetch from treating a 401 as an auth
+    // challenge, which fails streamed request bodies with a network error.
+    credentials: "omit",
     signal: AbortSignal.any([
       request.signal,
       AbortSignal.timeout(PROXY_TIMEOUT_MS),
