@@ -1,3 +1,11 @@
+/*
+ * Cascade layer order. Material UI's styles (emitted into `@layer mui` by the
+ * MUI provider) sit above Tailwind's base reset and below Tailwind utilities,
+ * so utility classes can always override MUI defaults. Must precede @import.
+ * Keep in sync with CSS_LAYER_ORDER in src/components/mui/mui-provider.tsx.
+ */
+@layer theme, base, mui, components, utilities;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
