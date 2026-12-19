@@ -14,17 +14,17 @@ pnpm dev
 
 ## Scripts
 
-| Command             | Description                        |
-| ------------------- | ---------------------------------- |
-| `pnpm dev`          | Start the development server       |
-| `pnpm build`        | Create a production build          |
-| `pnpm start`        | Run the production build           |
-| `pnpm lint`         | Lint with ESLint                   |
-| `pnpm typecheck`    | Generate route types and run `tsc` |
-| `pnpm format`       | Format with Prettier               |
-| `pnpm format:check` | Check formatting                   |
-| `pnpm test`         | Run unit and component tests       |
-| `pnpm test:e2e`     | Run Playwright tests (build first) |
+| Command             | Description                                     |
+| ------------------- | ----------------------------------------------- |
+| `pnpm dev`          | Start the development server                    |
+| `pnpm build`        | Create a production build                       |
+| `pnpm start`        | Run the production build (`PORT`, default 3000) |
+| `pnpm lint`         | Lint with ESLint                                |
+| `pnpm typecheck`    | Generate route types and run `tsc`              |
+| `pnpm format`       | Format with Prettier                            |
+| `pnpm format:check` | Check formatting                                |
+| `pnpm test`         | Run unit and component tests                    |
+| `pnpm test:e2e`     | Run Playwright tests (build first)              |
 
 ## Backend communication
 
@@ -50,3 +50,13 @@ docker compose up --build                     # production-like
 docker compose --profile dev up --build dev   # dev server with hot reload
 docker compose --profile dev down -v          # stop dev and remove its volumes
 ```
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pull requests and pushes to `main`:
+
+- **quality** — lint, typecheck, format check, unit and component tests
+- **build-e2e** — production build, then Playwright against the standalone server
+- **docker** — builds the production image and checks that the container becomes healthy (nothing is pushed)
+
+The workflow uses no secrets and does not deploy.

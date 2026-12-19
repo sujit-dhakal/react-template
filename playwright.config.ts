@@ -24,11 +24,12 @@ export default defineConfig({
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: `pnpm start --port ${PORT}`,
+    command: "pnpm start",
     url: BASE_URL,
     reuseExistingServer: !isCI,
     timeout: 60_000,
     env: {
+      PORT: String(PORT),
       API_URL: process.env.E2E_API_URL ?? "http://127.0.0.1:9/api/v1",
     },
   },
